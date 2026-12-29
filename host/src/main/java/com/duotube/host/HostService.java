@@ -1,6 +1,6 @@
 package com.duotube.host;
 
-import android.app.*;import android.content.*;import android.media.AudioManager;import android.os.*;import java.io.*;import java.net.*;import java.util.*;
+import android.app.*;import android.content.*;import android.media.AudioManager;import android.view.KeyEvent;import android.os.*;import java.io.*;import java.net.*;import java.util.*;
 
 public class HostService extends Service {
  static final int PORT=47821; volatile boolean running; ServerSocket server; String pin;
