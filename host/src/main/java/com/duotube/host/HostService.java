@@ -1,0 +1,12 @@
+package com.duotube.host;
+
+import android.app.*;import android.content.*;import android.media.AudioManager;import android.os.*;import java.io.*;import java.net.*;import java.util.*;
+
+public class HostService extends Service {
+ static final int PORT=47821; volatile boolean running; ServerSocket server; String pin;
+ @Override public void onCreate(){super.onCreate();pin=String.format(Locale.US,"%06d",new Random().nextInt(1000000)); if(Build.VERSION.SDK_INT>=26){NotificationChannel c=new NotificationChannel("duotube_host","DuoTube Host",NotificationManager.IMPORTANCE_LOW);((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(c);Notification n=new Notification.Builder(this,"duotube_host").setContentTitle("DuoTube Host is running").setContentText("Pairing PIN: "+pin+" • TCP "+PORT).setSmallIcon(android.R.drawable.ic_media_play).build();startForeground(7,n);} running=true;new Thread(this::serve,"DuoTubeServer").start();}
+ void serve(){try{server=new ServerSocket(PORT);while(running){Socket s=server.accept();new Thread(()->handle(s)).start();}}catch(Exception ignored){}}
+ void handle(Socket s){try(BufferedReader in=new BufferedReader(new InputStreamReader(s.getInputStream()));BufferedWriter out=new BufferedWriter(new OutputStreamWriter(s.getOutputStream()))){s.setSoTimeout(15000);String line=in.readLine();if(line==null)return;String[] p=line.split("\\|",3);if(p.length<2||!pin.equals(p[1])){out.write("DENIED\n");out.flush();return;}out.write("PAIRED|DuoTube Host\n");out.flush();while((line=in.readLine())!=null){if(line.startsWith("CMD|")){String cmd=line.substring(4);dispatch(cmd);out.write("OK\n");out.flush();}}}catch(Exception ignored){}finally{try{s.close();}catch(Exception ignored){}}}
+ void dispatch(String c){int key=-1;if("PLAY".equals(c)||"PAUSE".equals(c))key=KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;else if("NEXT".equals(c))key=KeyEvent.KEYCODE_MEDIA_NEXT;else if("PREVIOUS".equals(c))key=KeyEvent.KEYCODE_MEDIA_PREVIOUS;if(key!=-1){AudioManager am=(AudioManager)getSystemService(AUDIO_SERVICE);am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,key));am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,key));}}
+ @Override public int onStartCommand(Intent i,int f,int id){return START_STICKY;}@Override public void onDestroy(){running=false;try{if(server!=null)server.close();}catch(Exception e){}stopForeground(true);super.onDestroy();}@Override public IBinder onBind(Intent i){return null;}
+}
