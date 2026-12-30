@@ -45,51 +45,51 @@ public class MainActivity extends Activity {
     void showHome() {
         LinearLayout root = page("DuoTube");
         TextView info = new TextView(this);
-        info.setText("একই অ্যাপ দুই ফোনে ইনস্টল করুন।\nএক ফোনে Server Mode, অন্য ফোনে Controller Mode চালু করুন।");
+        info.setText("Install this same app on both phones.\nChoose Server Mode on one phone and Controller Mode on the other.");
         info.setTextSize(16);
         info.setPadding(0, 24, 0, 24);
         root.addView(info);
-        button(root, "SERVER MODE — এই ফোন থেকে YouTube চালাব", () -> showServer());
-        button(root, "CONTROLLER MODE — অন্য ফোন নিয়ন্ত্রণ করব", () -> showController());
+        button(root, "SERVER MODE", () -> showServer());
+        button(root, "CONTROLLER MODE", () -> showController());
         setContentView(root);
     }
 
     void showServer() {
         LinearLayout root = page("DuoTube • Server Mode");
         TextView info = new TextView(this);
-        String address = "IP পাওয়া যায়নি";
+        String address = "IP address unavailable";
         try {
             WifiManager wm = (WifiManager)getApplicationContext().getSystemService(WIFI_SERVICE);
             address = Formatter.formatIpAddress(wm.getConnectionInfo().getIpAddress());
         } catch (Exception ignored) {}
-        info.setText("দুই ফোন একই Wi-Fi / হটস্পটে রাখুন।\nএই ফোনের IP: " + address + "\nPort: 47821\n\nStart চাপুন। Pairing PIN সার্ভিসের নোটিফিকেশনে দেখাবে।");
+        info.setText("Connect both phones to the same Wi-Fi network or hotspot.\n\nServer IP: " + address + "\nPort: 47821\n\nTap Start Server. Your pairing PIN will appear in the server notification.");
         info.setTextSize(16);
         info.setPadding(0, 24, 0, 24);
         root.addView(info);
         button(root, "START SERVER", () -> {
             Intent i = new Intent(this, HostService.class);
             if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
-            Toast.makeText(this, "DuoTube Server চালু হয়েছে", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "DuoTube Server started", Toast.LENGTH_LONG).show();
         });
         button(root, "OPEN YOUTUBE", () -> {
             Intent i = getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
-            if (i != null) startActivity(i); else Toast.makeText(this, "YouTube ইনস্টল নেই", Toast.LENGTH_LONG).show();
+            if (i != null) startActivity(i); else Toast.makeText(this, "YouTube is not installed", Toast.LENGTH_LONG).show();
         });
         button(root, "STOP SERVER", () -> stopService(new Intent(this, HostService.class)));
-        button(root, "Back", () -> showHome());
+        button(root, "BACK", () -> showHome());
         setContentView(root);
     }
 
     void showController() {
         LinearLayout root = page("DuoTube • Controller Mode");
-        ip = new EditText(this); ip.setSingleLine(true); ip.setHint("Server ফোনের IP address"); root.addView(ip);
-        pin = new EditText(this); pin.setSingleLine(true); pin.setInputType(2); pin.setHint("৬ সংখ্যার Pairing PIN"); root.addView(pin);
-        status = new TextView(this); status.setText("একই Wi-Fi / হটস্পটে যুক্ত হয়ে Connect চাপুন।"); status.setPadding(0, 16, 0, 16); root.addView(status);
+        ip = new EditText(this); ip.setSingleLine(true); ip.setHint("Server phone IP address"); root.addView(ip);
+        pin = new EditText(this); pin.setSingleLine(true); pin.setInputType(2); pin.setHint("6-digit pairing PIN"); root.addView(pin);
+        status = new TextView(this); status.setText("Connect both phones to the same Wi-Fi network or hotspot, then tap Connect."); status.setPadding(0, 16, 0, 16); root.addView(status);
         button(root, "CONNECT", () -> connect());
         button(root, "PREVIOUS", () -> send("CMD|PREVIOUS"));
         button(root, "PLAY / PAUSE", () -> send("CMD|PLAY"));
-        button(root, "NEXT / পরের Shorts", () -> send("CMD|NEXT"));
-        button(root, "Back", () -> showHome());
+        button(root, "NEXT", () -> send("CMD|NEXT"));
+        button(root, "BACK", () -> showHome());
         setContentView(root);
     }
 
@@ -107,12 +107,12 @@ public class MainActivity extends Activity {
                 String reply = reader.readLine();
                 if (reply != null && reply.startsWith("PAIRED")) {
                     socket = s; writer = w;
-                    runOnUiThread(() -> status.setText("Connected! Media controls ready."));
+                    runOnUiThread(() -> status.setText("Connected. Media controls are ready."));
                 } else {
-                    s.close(); runOnUiThread(() -> status.setText("PIN ভুল অথবা Host বন্ধ আছে।"));
+                    s.close(); runOnUiThread(() -> status.setText("Incorrect PIN or server is not running."));
                 }
             } catch (Exception e) {
-                runOnUiThread(() -> status.setText("Connect হয়নি। IP, PIN ও Wi-Fi পরীক্ষা করুন।"));
+                runOnUiThread(() -> status.setText("Connection failed. Check the IP address, PIN, and Wi-Fi."));
             }
         }).start();
     }
@@ -121,9 +121,9 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 if (writer != null) { writer.write(command + "\n"); writer.flush(); }
-                else runOnUiThread(() -> status.setText("আগে Connect করুন।"));
+                else runOnUiThread(() -> status.setText("Connect first."));
             } catch (Exception e) {
-                runOnUiThread(() -> status.setText("সংযোগ বিচ্ছিন্ন হয়েছে। আবার Connect করুন।"));
+                runOnUiThread(() -> status.setText("Connection lost. Please connect again."));
             }
         }).start();
     }
