@@ -22,12 +22,12 @@ public class HostService extends Service {
             NotificationChannel channel = new NotificationChannel("duotube", "DuoTube Server", NotificationManager.IMPORTANCE_LOW);
             ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(channel);
             Notification n = new Notification.Builder(this, "duotube")
-                .setContentTitle("DuoTube Server চালু")
+                .setContentTitle("DuoTube Server is running")
                 .setContentText("Pairing PIN: " + pin + " • Port " + PORT)
                 .setSmallIcon(android.R.drawable.ic_media_play).build();
             startForeground(1, n);
         } else {
-            Notification n = new Notification.Builder(this).setContentTitle("DuoTube Server চালু")
+            Notification n = new Notification.Builder(this).setContentTitle("DuoTube Server is running")
                 .setContentText("Pairing PIN: " + pin + " • Port " + PORT)
                 .setSmallIcon(android.R.drawable.ic_media_play).build();
             startForeground(1, n);
